@@ -17,6 +17,7 @@ A non-blocking traffic light controller on Arduino Uno R3. A pedestrian presses 
 - Arduino Uno R3
 - 4 LEDs (red, yellow, green, pedestrian) + 4 × 220 Ω resistors
 - 1 push button
+- 1 passive buzzer (optional — beeps while pedestrians cross)
 - Breadboard and jumper wires
 
 ## Wiring
@@ -27,8 +28,12 @@ A non-blocking traffic light controller on Arduino Uno R3. A pedestrian presses 
 | Green LED | D10 |
 | Pedestrian LED | D11 |
 | Button (other leg to GND) | D2 (`INPUT_PULLUP`) |
+| Passive buzzer (optional) | D6 |
 
 Each LED: pin → 220 Ω → LED anode (long leg), cathode (short leg) → GND.
+
+## Code
+See [`01-traffic-light.ino`](01-traffic-light.ino). Open it in the Arduino IDE, select **Arduino Uno**, upload, and open the Serial Monitor at 9600 baud.
 
 ## What I learned
 - An LED is a diode: polarity matters; Ohm's law gives the 220 Ω resistor
