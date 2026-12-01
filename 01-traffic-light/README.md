@@ -2,7 +2,9 @@
 
 A non-blocking traffic light controller on Arduino Uno R3. A pedestrian presses a button, the request is remembered, and the light cycles to red once the green phase has lasted its minimum time.
 
-![Demo](demo.gif) <!-- add photo or GIF of the circuit -->
+![Demo](demo.gif)
+
+![Circuit](circuit.jpg)
 
 ## Features
 - State machine: `GREEN → ORANGE → RED`
@@ -27,7 +29,7 @@ A non-blocking traffic light controller on Arduino Uno R3. A pedestrian presses 
 | Yellow LED | D8 |
 | Green LED | D10 |
 | Pedestrian LED | D11 |
-| Button (other leg to GND) | D2 (`INPUT_PULLUP`) |
+| Button (diagonally opposite leg to GND) | D2 (`INPUT_PULLUP`) |
 | Passive buzzer (optional) | D6 |
 
 Each LED: pin → 220 Ω → LED anode (long leg), cathode (short leg) → GND.
