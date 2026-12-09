@@ -2,6 +2,8 @@
 
 A small weather station on Arduino Uno R3: a DHT11 sensor measures temperature and humidity, the values are shown on a 16×2 I2C LCD every 2 seconds, and a green LED lights up as an alert when the temperature goes above 27 °C.
 
+![Demo — warming the sensor by hand, the LED turns on above 27 °C](demo.gif)
+
 ![Alert on — 27.6 °C, LED lit](alert-on.jpg)
 
 ![Top view — 26.7 °C, LED off](circuit-top.jpg)
