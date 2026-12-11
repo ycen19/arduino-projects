@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Simulation feu tricolore</title>
+<meta name="claude:search" content="Simulation animée d'un projet Arduino : un feu tricolore avec bouton piéton, géré par une machine à états VERT, ORANGE, ROUGE et millis(). On appuie sur le bouton et on voit la demande mémorisée, le vert minimum, le bip du buzzer, le clignotement et le compte à rebours du moniteur série. Établi d'électronique interactif.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday (apprentissage)
+   IDEA un vrai carrefour miniature sur l'établi : feu, feu piéton, bouton, buzzer
+   PICTURE le feu animé et le bonhomme piéton, ondes du buzzer, frise des états
+   COLOUR fond blanc, sarcelle Arduino dominante, rouge/orange/vert des lampes
+   TYPE Outfit + Inter, JetBrains Mono pour le code et le moniteur série
+   LAYOUT laptop : scène 60 % + panneau à droite ; téléphone : titre, scène, bouton, valeurs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1718);--ink:light-dark(#0f2224,#e4f1f1);--mut:light-dark(#4d6567,#9db6b8);--teal:light-dark(#00878f,#2fb7bf);--tealbg:light-dark(#e3f4f5,#12292b);--org:light-dark(#e2620b,#ff8a3d);--line:light-dark(#cfe1e2,#24403f);--panel:light-dark(#f6fbfb,#122022)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 Outfit,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+h2{font:700 24px/1.15 Outfit,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+.lead{color:var(--mut);margin:0 0 22px;max-width:62ch}
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.fig{position:relative;min-height:400px;background:var(--tealbg);border-radius:14px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.lbl{font-size:14px;color:var(--mut);margin:0 0 4px}
+.big{font:700 clamp(40px,5vw,56px)/1 Outfit,sans-serif;letter-spacing:-.02em}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.chip b{font:700 22px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--teal);background:var(--bg);color:var(--teal);cursor:pointer}
+button.main{background:var(--teal);color:#fff;font-size:16px;min-height:52px;width:100%}
+button.main:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--teal);color:#fff}
+button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.tl{position:relative;height:150px;background:#0b1a1b;border-radius:14px;overflow:hidden}
+.tl>svg{position:absolute;inset:0;width:100%;height:100%}
+.duo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
+pre{overflow-x:auto;background:#0b1a1b;color:#d8eeee;border-radius:14px;padding:18px;font:14px/1.6 "JetBrains Mono",monospace;margin:0}
+pre .c{color:#7fa9ab}pre .k{color:#5fd4db}pre .on{background:#ffb07033;outline:1px solid #ffb07088;border-radius:3px}
+.serial{background:#0b1a1b;color:#b9f3c0;border-radius:14px;padding:14px 18px;font:14px/1.55 "JetBrains Mono",monospace;height:200px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:16px}
+.serial .h{color:#7fa9ab;margin-bottom:auto}
+.learn{display:grid;gap:14px}
+.learn div{border-top:3px solid var(--teal);padding-top:10px}
+.learn b{font:700 18px Outfit,sans-serif;display:block;margin-bottom:4px}
+.learn p{margin:0;color:var(--mut);font-size:15px}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+@media(max-width:860px){.top,.duo{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(max-width:600px){.fig{min-height:270px}}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>Projet 1 : le feu tricolore</h1>
+  <p class="lead">Appuie sur le bouton piéton. La demande est mémorisée, mais le feu attend que le vert ait duré au moins 5 s avant de passer à l'orange, puis au rouge. Les piétons ont alors 6 s, avec bip et clignotement à la fin.</p>
+
+  <div class="top">
+    <div>
+      <div class="fig"><svg id="scene" viewBox="0 0 800 440" preserveAspectRatio="xMidYMid meet" aria-label="Feu tricolore, feu piéton, bouton et buzzer"></svg></div>
+      <div class="legend">
+        <span style="--c:#e23b3b">rouge → pin 9</span><span style="--c:#f5a400">orange → pin 8</span><span style="--c:#1fb35a">vert → pin 10</span>
+        <span style="--c:#36c26b">piéton → pin 11</span><span style="--c:#555">bouton → pin 2</span><span style="--c:#e2620b">buzzer → pin 6</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div><p class="lbl">État actuel (variable etat)</p><div class="big" id="sBig">VERT</div></div>
+      <button class="main" id="btn">🚶 Appuyer sur le bouton piéton</button>
+      <div class="row">
+        <div class="chip"><p class="lbl">t = millis() − debutEtat</p><b id="vT">0,0 s</b></div>
+        <div class="chip"><p class="lbl">demandePieton</p><b id="vDem">false</b></div>
+        <div class="chip"><p class="lbl">digitalRead(2)</p><b id="vBtn">HIGH</b></div>
+        <div class="chip"><p class="lbl">Buzzer pin 6</p><b id="vBuz">silence</b></div>
+      </div>
+      <div class="btns">
+        <button id="b1" aria-pressed="true">Vitesse ×1</button>
+        <button id="b2" aria-pressed="false">Vitesse ×2</button>
+        <button id="bR">Recommencer</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>La machine à états, dans le temps</h2>
+  <div class="tl" id="tlBox"><svg id="tl"></svg></div>
+  <p class="note">Les 20 dernières secondes. Le trait orange en haut marque le moment où tu as appuyé : le feu ne réagit qu'une fois le vert minimum (5 s) écoulé.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap duo">
+  <div>
+    <h2>Le code (la ligne active s'allume)</h2>
+<pre><span class="k">void</span> loop() {
+  lireBouton();
+  <span class="k">unsigned long</span> t = millis() - debutEtat;
+  <span class="k">switch</span> (etat) {
+    <span class="k">case</span> VERT:
+<span id="L1">      if (demandePieton &amp;&amp; t &gt;= VERT_MIN) changerEtat(ORANGE);</span>
+      <span class="k">break</span>;
+    <span class="k">case</span> ORANGE:
+<span id="L2">      if (t &gt;= DUREE_ORANGE) changerEtat(ROUGE);</span>
+      <span class="k">break</span>;
+    <span class="k">case</span> ROUGE:
+<span id="L3">      if (t &gt;= DUREE_PIETON) changerEtat(VERT);</span>
+<span id="L4">      gererBuzzer((t / 250) % 2 == 0);   <span class="c">// bip</span></span>
+<span id="L5">      if (t &gt;= DUREE_PIETON - 2000)      <span class="c">// 2 dernières s</span>
+        digitalWrite(PIN_PIETON, (t / 250) % 2 == 0);</span>
+      <span class="k">break</span>;
+  }
+}</pre>
+  </div>
+  <div>
+    <h2>Moniteur série</h2>
+    <div class="serial" id="serial"><div class="h">COM8 · 9600 bauds</div></div>
+    <h2>Ce que tu as appris</h2>
+    <div class="learn">
+      <div><b>Machine à états</b><p>Le feu est toujours dans un seul état. Une condition (temps écoulé, demande) le fait passer au suivant.</p></div>
+      <div><b>millis() non bloquant</b><p>Pas de delay() : la loop tourne en permanence, donc le bouton est lu même pendant le vert.</p></div>
+      <div><b>INPUT_PULLUP et anti-rebond</b><p>Repos = HIGH, appui = LOW. On attend 50 ms de lecture stable avant de croire l'appui.</p></div>
+    </div>
+  </div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const VERT_MIN=5000,ORANGE=2000,PIETON=6000;
+let ms=0,etat='VERT',debut=0,dem=false,speed=1,last=performance.now(),btnLow=0,pressAt=[],hist=[{e:'VERT',t:0}],dernierReste=0;
+const COL={VERT:'#1fb35a',ORANGE:'#f5a400',ROUGE:'#e23b3b'};
+
+$('scene').innerHTML=`
+<rect x="0" y="380" width="800" height="60" fill="#0002"/>
+<rect x="0" y="392" width="800" height="6" fill="#fff6"/>
+${[0,1,2,3,4,5,6].map(i=>`<rect x="${470+i*44}" y="396" width="26" height="44" fill="#fff8"/>`).join('')}
+<rect x="196" y="250" width="18" height="150" fill="#3c4247"/>
+<rect x="140" y="30" width="130" height="300" rx="22" fill="#0003" transform="translate(6 8)"/>
+<rect x="140" y="30" width="130" height="300" rx="22" fill="#23282d"/>
+${['ROUGE','ORANGE','VERT'].map((e,i)=>`<circle cx="205" cy="${95+i*90}" r="36" fill="#11161a"/><circle id="lamp${e}" cx="205" cy="${95+i*90}" r="32" fill="${COL[e]}" opacity=".15"/>`).join('')}
+<rect x="214" y="300" width="60" height="70" rx="10" fill="#f1c400"/>
+<circle id="pbtn" cx="244" cy="335" r="16" fill="#2b2f33" stroke="#11161a" stroke-width="3" style="cursor:pointer"/>
+<rect x="430" y="300" width="14" height="100" fill="#3c4247"/>
+<rect x="390" y="120" width="94" height="190" rx="16" fill="#0003" transform="translate(6 8)"/>
+<rect x="390" y="120" width="94" height="190" rx="16" fill="#23282d"/>
+<rect x="404" y="134" width="66" height="74" rx="8" fill="#11161a"/>
+<rect x="404" y="222" width="66" height="74" rx="8" fill="#11161a"/>
+<g id="manR" fill="#e23b3b" opacity=".9"><circle cx="437" cy="150" r="7"/><rect x="429" y="159" width="16" height="26" rx="5"/><rect x="430" y="183" width="6" height="18" rx="3"/><rect x="438" y="183" width="6" height="18" rx="3"/></g>
+<g id="manV" fill="#36c26b" opacity=".12"><circle cx="440" cy="238" r="7"/><path d="M434 248 L446 248 L450 270 L458 286 L452 289 L443 274 L436 289 L429 286 L434 270 Z"/><path d="M434 252 L424 266 L428 269 L437 258Z"/></g>
+<g id="buz"><circle cx="620" cy="190" r="34" fill="#1b1f23"/><circle cx="620" cy="190" r="8" fill="#000"/>
+<g id="waves" fill="none" stroke="var(--org)" stroke-width="5" stroke-linecap="round" opacity="0"><path d="M666 160 Q684 190 666 220"/><path d="M686 145 Q712 190 686 235"/></g></g>
+<path d="M620 224 C620 300 560 330 470 330" stroke="var(--org)" stroke-width="5" fill="none" opacity=".5"/>`;
+
+const ser=$('serial');
+function println(s){const d=document.createElement('div');d.textContent=s;ser.appendChild(d);while(ser.children.length>9)ser.children[1].remove()}
+function changer(e){etat=e;debut=ms;hist.push({e,t:ms});if(e==='ORANGE')dem=false;println(e)}
+println('VERT');
+
+function press(){btnLow=ms+300;setTimeout(()=>{if(!dem){dem=true;println('Demande pieton')}pressAt.push(ms)},0)}
+$('btn').onclick=press;$('pbtn').addEventListener('click',press);
+const sp=v=>{speed=v;$('b1').setAttribute('aria-pressed',v===1);$('b2').setAttribute('aria-pressed',v===2)};
+$('b1').onclick=()=>sp(1);$('b2').onclick=()=>sp(2);
+$('bR').onclick=()=>{ms=0;etat='VERT';debut=0;dem=false;hist=[{e:'VERT',t:0}];pressAt=[];ser.querySelectorAll('div:not(.h)').forEach(n=>n.remove());println('VERT')};
+
+function frame(now){
+ ms+=Math.min(100,now-last)*speed;last=now;
+ let t=ms-debut,buz=false,pied=etat==='ROUGE';
+ if(etat==='VERT'&&dem&&t>=VERT_MIN)changer('ORANGE');
+ else if(etat==='ORANGE'&&t>=ORANGE)changer('ROUGE');
+ else if(etat==='ROUGE'){
+  if(t>=PIETON)changer('VERT');
+  else{buz=Math.floor(t/250)%2===0;if(t>=PIETON-2000)pied=buz;
+   const reste=Math.floor((PIETON-t)/1000)+1;if(reste!==dernierReste){println('Reste '+reste+' s');dernierReste=reste}}
+ }
+ t=ms-debut;
+ for(const e of ['ROUGE','ORANGE','VERT'])$('lamp'+e).setAttribute('opacity',etat===e?1:.15);
+ $('manV').setAttribute('opacity',etat==='ROUGE'&&pied?1:.12);
+ $('manR').setAttribute('opacity',etat==='ROUGE'?.12:.9);
+ $('waves').setAttribute('opacity',buz?1:0);
+ $('sBig').textContent=etat;$('sBig').style.color=COL[etat];
+ $('vT').textContent=(t/1000).toFixed(1).replace('.',',')+' s';
+ $('vDem').textContent=dem;
+ const low=ms<btnLow;$('vBtn').textContent=low?'LOW':'HIGH';$('pbtn').setAttribute('fill',low?'#555':'#2b2f33');
+ $('vBuz').textContent=buz?'1000 Hz':'silence';
+ ['L1','L2','L3','L4','L5'].forEach(id=>$(id).classList.remove('on'));
+ $(etat==='VERT'?'L1':etat==='ORANGE'?'L2':(t>=PIETON-2000?'L5':'L4')).classList.add('on');
+ drawTl();
+ requestAnimationFrame(frame);
+}
+
+const box=$('tlBox'),svg=$('tl');
+function drawTl(){
+ const W=box.clientWidth,H=box.clientHeight;if(!W)return;
+ const span=20000,t0=Math.max(0,ms-span),ml=16,mr=16,x=v=>ml+(v-t0)/span*(W-ml-mr);
+ let s='';
+ hist.forEach((h,i)=>{const a=Math.max(h.t,t0),b=i+1<hist.length?hist[i+1].t:ms;if(b<t0)return;
+  s+=`<rect x="${x(a)}" y="58" width="${Math.max(0,x(b)-x(a))}" height="44" fill="${COL[h.e]}"/>`;
+  if(x(b)-x(a)>70)s+=`<text x="${x(a)+8}" y="86" fill="#0b1a1b" font-size="14" font-weight="600" font-family="Inter">${h.e}</text>`});
+ pressAt.forEach(p=>{if(p>=t0)s+=`<line x1="${x(p)}" y1="30" x2="${x(p)}" y2="104" stroke="#ffb070" stroke-width="3"/><circle cx="${x(p)}" cy="30" r="5" fill="#ffb070"/>`});
+ for(let k=Math.ceil(t0/5000)*5000;k<=ms;k+=5000)s+=`<text x="${x(k)}" y="${H-18}" fill="#9fc3c4" font-size="13" text-anchor="middle" font-family="Inter">${k/1000} s</text>`;
+ svg.innerHTML=s;
+}
+requestAnimationFrame(frame);
+}
+</script>
+
+</html>

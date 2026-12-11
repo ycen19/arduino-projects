@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Simulation station météo</title>
+<meta name="claude:search" content="Simulation animée d'un projet Arduino : une station météo avec capteur DHT11 et écran LCD 16x2 I2C. On règle la température et l'humidité, l'écran se rafraîchit toutes les 2 secondes, une LED s'allume au-dessus de 27 °C, et on peut débrancher le capteur pour voir l'erreur isnan(). Établi d'électronique interactif avec le bus I2C visualisé.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday (apprentissage)
+   IDEA l'établi de la station météo : DHT11 bleu, carte, LCD vert pixelisé, LED d'alerte
+   PICTURE l'écran LCD 16x2 dessiné caractère par caractère, avec le ° en pixels
+   COLOUR fond blanc, sarcelle Arduino dominante, vert LCD, orange signal
+   TYPE Outfit + Inter, JetBrains Mono pour le code
+   LAYOUT laptop : scène 60 % + panneau à droite ; téléphone : titre, scène, curseurs, valeurs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1718);--ink:light-dark(#0f2224,#e4f1f1);--mut:light-dark(#4d6567,#9db6b8);--teal:light-dark(#00878f,#2fb7bf);--tealbg:light-dark(#e3f4f5,#12292b);--org:light-dark(#e2620b,#ff8a3d);--line:light-dark(#cfe1e2,#24403f);--panel:light-dark(#f6fbfb,#122022);--board:light-dark(#0e7c84,#0e6d74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 Outfit,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+h2{font:700 24px/1.15 Outfit,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+.lead{color:var(--mut);margin:0 0 22px;max-width:62ch}
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.fig{position:relative;min-height:400px;background:var(--tealbg);border-radius:14px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.lbl{font-size:14px;color:var(--mut);margin:0 0 4px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.chip b{font:700 22px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.sl b{font:700 18px Outfit,sans-serif;white-space:nowrap}
+input[type=range]{width:100%;height:40px;accent-color:var(--teal);margin:0}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);width:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--teal);background:var(--bg);color:var(--teal);cursor:pointer}
+button[aria-pressed=true]{background:var(--org);border-color:var(--org);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.scope{position:relative;height:200px;background:#0b1a1b;border-radius:14px;overflow:hidden}
+.scope>svg{position:absolute;inset:0;width:100%;height:100%}
+.duo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
+pre{overflow-x:auto;background:#0b1a1b;color:#d8eeee;border-radius:14px;padding:18px;font:14px/1.6 "JetBrains Mono",monospace;margin:0}
+pre .c{color:#7fa9ab}pre .k{color:#5fd4db}pre .v{color:#ffb070;font-weight:600}pre .on{background:#ffb07033;outline:1px solid #ffb07088;border-radius:3px}
+.learn{display:grid;gap:14px}
+.learn div{border-top:3px solid var(--teal);padding-top:10px}
+.learn b{font:700 18px Outfit,sans-serif;display:block;margin-bottom:4px}
+.learn p{margin:0;color:var(--mut);font-size:15px}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+@media(max-width:860px){.top,.duo{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(max-width:600px){.fig{min-height:250px}}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>Projet 2 : la station météo</h1>
+  <p class="lead">Le DHT11 mesure la température et l'humidité. Toutes les 2 s, l'Arduino lit le capteur et envoie le texte à l'écran par le bus I2C. Au-dessus de 27 °C, la LED d'alerte s'allume. Essaie aussi de débrancher le fil S.</p>
+
+  <div class="top">
+    <div>
+      <div class="fig"><svg id="scene" viewBox="0 0 800 440" preserveAspectRatio="xMidYMid meet" aria-label="Capteur DHT11, carte Arduino, écran LCD I2C et LED d'alerte"></svg></div>
+      <div class="legend">
+        <span style="--c:#d93a3a">5V</span><span style="--c:#333">GND</span><span style="--c:#f2b600">DHT11 S → pin 7</span>
+        <span style="--c:#3b7be0">SDA → A4</span><span style="--c:#9b59d0">SCL → A5</span><span style="--c:#e2620b">LED → pin 8</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div><div class="sl"><label for="sT">Température de la pièce</label><b id="oT">26,2 °C</b></div><input type="range" id="sT" min="15" max="35" step="0.1" value="26.2"></div>
+      <div><div class="sl"><label for="sH">Humidité de la pièce</label><b id="oH">17 %</b></div><input type="range" id="sH" min="5" max="95" step="1" value="17"></div>
+      <div><p class="lbl">Prochaine lecture (millis() − dernierTemps)</p><div class="bar"><i id="bar"></i></div></div>
+      <div class="row">
+        <div class="chip"><p class="lbl">float t</p><b id="vT">26.2</b></div>
+        <div class="chip"><p class="lbl">float h</p><b id="vH">17.0</b></div>
+        <div class="chip"><p class="lbl">t &gt; 27 ?</p><b id="vA">non</b></div>
+        <div class="chip"><p class="lbl">LED pin 8</p><b id="vL">LOW</b></div>
+      </div>
+      <div class="btns"><button id="bS" aria-pressed="false">Débrancher le fil S</button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Ce qui passe sur le bus I2C</h2>
+  <div class="scope" id="scopeBox"><svg id="scope"></svg></div>
+  <p class="note">Deux fils seulement : SCL donne le rythme (l'horloge), SDA transporte les bits un par un, en série. Chaque message commence par l'<b>adresse</b> de l'écran (0x27), comme un nom sur une enveloppe ; l'écran répond ACK, puis viennent les données.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap duo">
+  <div>
+    <h2>Le code (valeurs en direct)</h2>
+<pre><span class="k">void</span> loop() {
+  <span class="k">if</span> (millis() - dernierTemps &gt;= INTERVALLE) {
+    dernierTemps = millis();
+    <span class="k">float</span> t = dht.readTemperature();  <span class="c">// → </span><span class="v" id="cT">26.2</span>
+    <span class="k">float</span> h = dht.readHumidity();     <span class="c">// → </span><span class="v" id="cH">17.0</span>
+<span id="Lerr">    <span class="k">if</span> (isnan(t) || isnan(h)) {
+      lcd.clear();
+      lcd.print(<span class="v">"Erreur DHT11 !"</span>);
+      <span class="k">return</span>;
+    }</span>
+<span id="Lled">    <span class="k">if</span> (t &gt; 27) digitalWrite(8, HIGH);
+    <span class="k">else</span>        digitalWrite(8, LOW);</span>
+<span id="Llcd">    lcd.clear();
+    lcd.setCursor(0, 0); lcd.print(<span class="v">"T: "</span>); lcd.print(t, 1);
+    lcd.write(byte(0)); lcd.print(<span class="v">"C"</span>);   <span class="c">// ° maison</span>
+    lcd.setCursor(0, 1); lcd.print(<span class="v">"H: "</span>); lcd.print(h, 0);
+    lcd.print(<span class="v">" %"</span>);</span>
+  }
+}</pre>
+  </div>
+  <div>
+    <h2>Ce que tu as appris</h2>
+    <div class="learn">
+      <div><b>Bibliothèques</b><p>DHT.h et LiquidCrystal_I2C.h : du code déjà écrit que tu réutilises avec #include.</p></div>
+      <div><b>Le bus I2C</b><p>4 fils au lieu de 16 pour l'écran : les données passent en série sur SDA, avec une adresse (0x27).</p></div>
+      <div><b>isnan() et return</b><p>Si le capteur ne répond pas, la lecture donne NaN. On affiche une erreur et on quitte ce tour de loop.</p></div>
+      <div><b>createChar</b><p>Le ° n'existe pas dans l'écran : tu l'as dessiné toi-même, 5 × 8 pixels, avec le tableau degre.</p></div>
+    </div>
+    <p class="note">Simulation simplifiée : le vrai DHT11 a une précision d'environ ±2 °C et ±5 % d'humidité.</p>
+  </div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const DEG=[0b00110,0b01001,0b01001,0b00110,0,0,0,0];
+let roomT=26.2,roomH=17,unplugged=false,dernier=0,ms=0,last=performance.now(),flash=0,t=26.2,h=17,err=false;
+const CW=28,CH=44,LX=262,LY=72;
+
+$('scene').innerHTML=`
+<path d="M160 300 C160 360 300 360 330 330" stroke="#d93a3a" stroke-width="6" fill="none"/>
+<path d="M140 300 C140 380 300 380 340 345" stroke="#333" stroke-width="6" fill="none"/>
+<path id="wS" d="M120 300 C110 400 300 400 360 360" stroke="#f2b600" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M455 310 C470 250 440 200 420 172" stroke="#3b7be0" stroke-width="6" fill="none"/>
+<path d="M475 310 C495 250 470 200 450 172" stroke="#9b59d0" stroke-width="6" fill="none"/>
+<path d="M500 345 C580 360 620 340 640 300" stroke="var(--org)" stroke-width="6" fill="none"/>
+<rect x="300" y="300" width="230" height="80" rx="8" fill="var(--board)"/>
+<rect x="318" y="312" width="190" height="10" rx="3" fill="#0a585e"/>
+<g fill="#e9f6f6">${[...Array(13)].map((_,i)=>`<rect x="${322+i*14.2}" y="314" width="6" height="6" rx="1"/>`).join('')}</g>
+<rect x="380" y="336" width="60" height="26" rx="3" fill="#1b2a2c"/>
+<rect x="90" y="190" width="100" height="120" rx="8" fill="#0003" transform="translate(5 7)"/>
+<rect x="90" y="190" width="100" height="120" rx="8" fill="#1a6fbf"/>
+<g fill="#ffffff55">${[...Array(4)].map((_,r)=>[...Array(5)].map((_,c)=>`<rect x="${104+c*15}" y="${205+r*16}" width="10" height="10" rx="2"/>`).join('')).join('')}</g>
+<rect x="110" y="282" width="60" height="18" rx="3" fill="#0e4f8f"/>
+<rect x="240" y="40" width="490" height="140" rx="12" fill="#0003" transform="translate(6 8)"/>
+<rect x="240" y="40" width="490" height="140" rx="12" fill="#1f5a2d"/>
+<rect id="lcdbg" x="${LX-8}" y="${LY-12}" width="${16*CW+12}" height="${2*CH+28}" rx="6" fill="#9be15d"/>
+<g id="lcd"></g>
+<circle cx="660" cy="270" r="30" fill="#0003" transform="translate(4 6)"/>
+<path d="M630 270 a30 30 0 0 1 60 0 v34 h-60z" fill="#7a1d1d" id="led"/>
+<circle id="glow" cx="660" cy="270" r="70" fill="#ff3b30" opacity="0"/>
+<line x1="645" y1="304" x2="645" y2="350" stroke="#999" stroke-width="4"/><line x1="675" y1="304" x2="675" y2="340" stroke="#999" stroke-width="4"/>`;
+
+const lcd=$('lcd');
+function drawLcd(l1,l2){
+ let s='';
+ [l1,l2].forEach((line,r)=>{for(let c=0;c<16;c++){const x=LX+c*CW,y=LY+r*(CH+6),ch=line[c]||' ';
+  s+=`<rect x="${x}" y="${y}" width="${CW-4}" height="${CH}" fill="#8fd453"/>`;
+  if(ch==='\u0000'){const p=(CW-4)/5,q=CH/8;DEG.forEach((b,ry)=>{for(let k=0;k<5;k++)if(b&(1<<(4-k)))s+=`<rect x="${x+k*p}" y="${y+ry*q}" width="${p-.6}" height="${q-.6}" fill="#1c3a14"/>`})}
+  else if(ch!==' ')s+=`<text x="${x+(CW-4)/2}" y="${y+CH-11}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="34" font-weight="600" fill="#1c3a14">${ch.replace('&','&amp;').replace('<','&lt;')}</text>`;
+ }});
+ lcd.innerHTML=s;
+}
+
+function lecture(){
+ if(unplugged){err=true}else{err=false;t=Math.round(roomT*10)/10;h=Math.round(roomH)}
+ flash=performance.now();
+ if(err){drawLcd('Erreur DHT11 !','')}
+ else{
+  drawLcd('T: '+t.toFixed(1)+'\u0000C','H: '+h.toFixed(0)+' %');
+  const on=t>27;$('led').setAttribute('fill',on?'#ff3b30':'#7a1d1d');$('glow').setAttribute('opacity',on?.25:0);
+  $('vA').textContent=on?'oui':'non';$('vL').textContent=on?'HIGH':'LOW';
+ }
+ $('vT').textContent=err?'NaN':t.toFixed(1);$('vH').textContent=err?'NaN':h.toFixed(1);
+ $('cT').textContent=err?'NaN':t.toFixed(1);$('cH').textContent=err?'NaN':h.toFixed(1);
+ ['Lerr','Lled','Llcd'].forEach(i=>$(i).classList.remove('on'));
+ if(err)$('Lerr').classList.add('on');else{$('Lled').classList.add('on');$('Llcd').classList.add('on')}
+ drawScope();
+}
+
+$('sT').oninput=e=>{roomT=+e.target.value;$('oT').textContent=roomT.toFixed(1).replace('.',',')+' °C'};
+$('sH').oninput=e=>{roomH=+e.target.value;$('oH').textContent=roomH+' %'};
+$('bS').onclick=()=>{unplugged=!unplugged;$('bS').setAttribute('aria-pressed',unplugged);$('bS').textContent=unplugged?'Rebrancher le fil S':'Débrancher le fil S';
+ const w=$('wS');w.setAttribute('d',unplugged?'M120 300 C110 360 180 400 230 400':'M120 300 C110 400 300 400 360 360')};
+
+function frame(now){
+ ms+=Math.min(100,now-last);last=now;
+ if(ms-dernier>=2000){dernier=ms;lecture()}
+ $('bar').style.width=((ms-dernier)/2000*100)+'%';
+ $('lcdbg').setAttribute('fill',now-flash<150?'#b7f27c':'#9be15d');
+ requestAnimationFrame(frame);
+}
+
+const box=$('scopeBox'),sc=$('scope');
+function drawScope(){
+ const W=box.clientWidth,H=box.clientHeight;if(!W)return;
+ const addr=(0x27<<1)|0;
+ const bits=[...Array(8)].map((_,i)=>(addr>>(7-i))&1).concat([0]);
+ const first=err?'E'.charCodeAt(0):'T'.charCodeAt(0);
+ const dbits=[...Array(8)].map((_,i)=>(first>>(7-i))&1);
+ const all=bits.concat(dbits),n=all.length,ml=16,mr=16,bw=(W-ml-mr)/(n+2),x=i=>ml+bw*(i+1);
+ const yC=[44,64],yD=[112,132];
+ let scl=`M${ml} ${yC[0]} L${x(0)} ${yC[0]}`,sda=`M${ml} ${yD[0]} L${x(0)-bw/2} ${yD[0]} L${x(0)-bw/4} ${yD[1]}`;
+ let lab='';
+ all.forEach((b,i)=>{const a=x(i),m=a+bw/2;
+  scl+=` L${a} ${yC[1]} L${a+bw*.25} ${yC[1]} L${a+bw*.25} ${yC[0]} L${a+bw*.75} ${yC[0]} L${a+bw*.75} ${yC[1]} L${a+bw} ${yC[1]}`;
+  const y=b?yD[0]:yD[1];sda+=` L${a} ${y} L${a+bw} ${y}`;
+  if(bw>=18)lab+=`<text x="${m}" y="${yD[1]+20}" fill="${i===8?'#7fe08a':i<8?'#ffb070':'#5fd4db'}" font-size="13" text-anchor="middle" font-family="JetBrains Mono">${i===8&&bw>=34?'ACK':b}</text>`;
+ });
+ scl+=` L${x(n)} ${yC[0]} L${W-mr} ${yC[0]}`;sda+=` L${W-mr} ${yD[0]}`;
+ sc.innerHTML=`<text x="${ml}" y="26" fill="#9fc3c4" font-size="13" font-family="Inter">SCL (horloge)</text>
+ <path d="${scl}" fill="none" stroke="#c89bf0" stroke-width="2.5"/>
+ <text x="${ml}" y="96" fill="#9fc3c4" font-size="13" font-family="Inter">SDA (données)</text>
+ <path d="${sda}" fill="none" stroke="#5fd4db" stroke-width="2.5"/>
+ <text x="${x(0)}" y="${H-12}" fill="#ffb070" font-size="13" font-family="Inter" font-weight="600">adresse 0x27 + écriture</text>
+ <text x="${x(9)}" y="${H-12}" fill="#5fd4db" font-size="13" font-family="Inter" font-weight="600">donnée « ${String.fromCharCode(first)} »…</text>`;
+}
+new ResizeObserver(drawScope).observe(box);
+drawLcd('','');lecture();requestAnimationFrame(frame);
+}
+</script>
+
+</html>

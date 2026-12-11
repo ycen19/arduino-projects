@@ -8,6 +8,8 @@ A small weather station on Arduino Uno R3: a DHT11 sensor measures temperature a
 
 ![Top view — 26.7 °C, LED off](circuit-top.jpg)
 
+▶️ **[Interactive simulation](https://ycen19.github.io/arduino-projects/02-weather-station/simulation.html)** — try the circuit in your browser (interface in French).
+
 ## Features
 - Temperature (°C, 1 decimal) and humidity (%) on a 16×2 LCD over I2C
 - Custom `°` character drawn with `createChar()`

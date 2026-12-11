@@ -6,6 +6,8 @@ A non-blocking traffic light controller on Arduino Uno R3. A pedestrian presses 
 
 ![Circuit](circuit.jpg)
 
+▶️ **[Interactive simulation](https://ycen19.github.io/arduino-projects/01-traffic-light/simulation.html)** — try the circuit in your browser (interface in French).
+
 ## Features
 - State machine: `GREEN → ORANGE → RED`
 - Non-blocking timing with `millis()` (no `delay()`)
