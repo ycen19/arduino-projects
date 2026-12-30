@@ -8,7 +8,7 @@ Progressive Arduino Uno R3 projects, from simple to advanced — built to practi
 | 02 | [Weather station (DHT11 + I2C LCD)](02-weather-station/) | libraries, I2C, `isnan()`, custom LCD chars | ✅ Done |
 | 03 | [Parking sensor (HC-SR04 + buzzer + LEDs + LCD)](03-parking-sensor/) | ultrasonic sensor, `pulseIn()`, `tone()`, `map()` | ✅ Done |
 | 04 | [Servo radar turret (SG90 + HC-SR04 + LCD)](04-servo-turret/) | `Servo`, ADC, `map()`, multiple `millis()` timers | ✅ Done |
-| 05 | Serial command console | UART, text frame parsing | ⏳ Next |
-| 06 | Weather station v2 (OOP + DS1302 RTC) | C++ classes, `.h/.cpp`, data logging | 🔜 |
+| 05 | [Serial command console (LED + servo + buzzer + LCD)](05-serial-console/) | UART, text parsing, functions, multi-command frames | ✅ Done |
+| 06 | Weather station v2 (OOP + DS1302 RTC) | C++ classes, `.h/.cpp`, data logging | ⏳ Next |
 | 07 | Bare-metal: registers + timer interrupts | AVR registers, ISR | 🔜 |
 | 08 | Final project: mini robot or alarm system | multi-module integration | 🔜 |
